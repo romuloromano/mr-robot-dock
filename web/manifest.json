@@ -1,0 +1,8 @@
+{
+  "name": "mr-robot-dock",
+  "short_name": "mr-robot",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050706",
+  "theme_color": "#050706"
+}
