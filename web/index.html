@@ -550,7 +550,7 @@
             </div>
             <div class="bar-bg">
             <div class="bar-fill ${barClass(d.percent)}" style="width:${Math.min(100, d.percent)}%"></div>
-        </div>
+            </div>
         </div>`
         ).join('');
 
@@ -727,7 +727,7 @@
     document.getElementById('pomo-toggle').textContent = 'START';
     }
 
-    // --- AGENT ---
+    // --- AGENT (TEXTO / OLLAMA) ---
     async function loadAgentModels() {
     const badge = document.getElementById('agent-status');
     const select = document.getElementById('agent-model');

@@ -2,6 +2,7 @@ import ctypes
 import json
 import socket
 import subprocess
+import urllib.error
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -13,6 +14,8 @@ from modules.agent import list_models, chat_with_ollama
 BASE_DIR = Path(__file__).parent
 WEB_DIR = BASE_DIR / "web"
 PORT = 8090
+
+BYTE_POCKET_VOICE_URL = "http://127.0.0.1:8000/pocket/voice"
 
 SERVICES = {
     "personal_assistant": "http://127.0.0.1:8080",
@@ -88,6 +91,28 @@ def build_agent_context() -> str:
     )
 
 
+def proxy_voice_to_byte_pocket(wav_bytes: bytes, content_type: str = "audio/wav") -> tuple[bytes, str, int]:
+    """Encaminha o áudio WAV do smartphone para o byte-pocket-server (:8000)."""
+    req = urllib.request.Request(
+        BYTE_POCKET_VOICE_URL,
+        data=wav_bytes,
+        headers={"Content-Type": content_type},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            ctype = resp.headers.get("Content-Type", "application/json; charset=utf-8")
+            return resp.read(), ctype, resp.status
+    except urllib.error.HTTPError as e:
+        return e.read(), "application/json; charset=utf-8", e.code
+    except Exception:
+        err = json.dumps({
+            "ok": False,
+            "error": "byte-pocket-server offline na porta 8000.",
+        }).encode("utf-8")
+        return err, "application/json; charset=utf-8", 502
+
+
 class DockHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_DIR), **kwargs)
@@ -129,7 +154,11 @@ class DockHandler(SimpleHTTPRequestHandler):
 
         if self.path == "/api/agent/models":
             models = list_models()
-            self._send_json({"ok": True, "models": models, "online": len(models) > 0 or check_url("http://127.0.0.1:11434")})
+            self._send_json({
+                "ok": True,
+                "models": models,
+                "online": len(models) > 0 or check_url("http://127.0.0.1:11434"),
+            })
             return
 
         super().do_GET()
@@ -180,6 +209,21 @@ class DockHandler(SimpleHTTPRequestHandler):
                 self._send_json(result, 200 if result.get("ok") else 502)
             except Exception as e:
                 self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if self.path == "/api/agent/voice":
+            length = int(self.headers.get("Content-Length", 0))
+            if length <= 0:
+                self._send_json({"ok": False, "error": "Áudio vazio."}, 400)
+                return
+            wav_bytes = self.rfile.read(length)
+            ctype = self.headers.get("Content-Type", "audio/wav")
+            body, resp_ctype, status = proxy_voice_to_byte_pocket(wav_bytes, ctype)
+            self.send_response(status)
+            self.send_header("Content-Type", resp_ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
             return
 
         self._send_json({"ok": False, "error": "Rota nao encontrada"}, 404)
