@@ -1,821 +1,1237 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<meta name="theme-color" content="#050706" />
-<link rel="manifest" href="/manifest.json" />
-<title>mr-robot-dock</title>
-<style>
-    :root {
-    --bg: #050706;
-    --panel: #0c110e;
-    --border: #1b2a21;
-    --text: #d7f5e2;
-    --muted: #6c8f79;
-    --accent: #00ff88;
-    --danger: #ff3b5c;
-    --warn: #ffb020;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    }
-    header {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-    }
-    .brand { color: var(--accent); font-weight: 700; letter-spacing: 0.06em; }
-    .clock { color: var(--muted); }
-    .header-right { display: flex; align-items: center; gap: 10px; }
-    .fs-btn {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    font-family: inherit;
-    font-size: 11px;
-    padding: 3px 8px;
-    border-radius: 4px;
-    cursor: pointer;
-    }
-    .fs-btn:active, .fs-btn:hover { border-color: var(--accent); color: var(--accent); }
-    main { flex: 1; padding: 14px; overflow-y: auto; }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#050706" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>mr-robot-dock</title>
+    <style>
+        :root {
+            --bg: #050706;
+            --panel: #0c110e;
+            --border: #1b2a21;
+            --text: #d7f5e2;
+            --muted: #6c8f79;
+            --accent: #00ff88;
+            --danger: #ff3b5c;
+            --warn: #ffb020;
+        }
 
-    .metrics-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    margin-bottom: 12px;
-    }
-    .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
-    }
-    .metrics-grid .card { margin-bottom: 0; }
-    .card-title {
-    font-size: 10px;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 6px;
-    }
-    .big-val { font-size: 22px; font-weight: 700; color: var(--accent); }
-    .sub-val { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .bar-bg {
-    height: 5px;
-    background: #131f18;
-    border-radius: 99px;
-    overflow: hidden;
-    margin-top: 8px;
-    }
-    .bar-fill {
-    height: 100%;
-    background: var(--accent);
-    width: 0%;
-    transition: width 0.3s ease;
-    }
-    .bar-fill.warn { background: var(--warn); }
-    .bar-fill.danger { background: var(--danger); }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    .disk-item {
-    padding: 8px 0;
-    border-bottom: 1px dashed var(--border);
-    font-size: 12px;
-    }
-    .disk-item:last-child { border-bottom: none; padding-bottom: 2px; }
-    .disk-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
 
-    .status-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px 0;
-    border-bottom: 1px dashed var(--border);
-    font-size: 12px;
-    }
-    .status-row:last-child { border-bottom: none; }
-    .badge {
-    font-size: 10px;
-    padding: 2px 8px;
-    border-radius: 99px;
-    border: 1px solid var(--border);
-    }
-    .badge.on { color: var(--accent); border-color: var(--accent); }
-    .badge.off { color: var(--danger); border-color: var(--danger); }
+        header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
 
-    .alert-box {
-    border-color: var(--danger);
-    color: var(--danger);
-    font-size: 12px;
-    display: none;
-    }
+        .brand {
+            color: var(--accent);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+        }
 
-    .macro-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    }
-    @media (min-width: 640px) {
-    .macro-grid { grid-template-columns: repeat(4, 1fr); }
-    }
-    .macro-btn {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    color: var(--text);
-    padding: 16px 6px;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    transition: transform 0.08s ease, border-color 0.15s ease;
-    }
-    .macro-btn:active { transform: scale(0.95); border-color: var(--accent); color: var(--accent); }
-    .macro-btn.danger-btn:active { border-color: var(--danger); color: var(--danger); }
-    .macro-icon { font-size: 22px; line-height: 1; }
-    .macro-label { letter-spacing: 0.04em; }
-    .log { font-size: 12px; color: var(--accent); margin-top: 12px; min-height: 18px; }
+        .clock {
+            color: var(--muted);
+        }
 
-    /* TASKS & POMODORO */
-    .pomo-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    }
-    .pomo-time { font-size: 28px; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; }
-    .pomo-actions { display: flex; gap: 6px; }
-    .btn-sm {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 11px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    }
-    .btn-sm.primary { border-color: var(--accent); color: var(--accent); }
-    .btn-sm:active { transform: scale(0.96); }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
 
-    .task-form { display: flex; flex-direction: column; gap: 8px; }
-    .task-form-row { display: flex; gap: 8px; }
-    .input-term {
-    background: #070b09;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 12px;
-    padding: 8px 10px;
-    width: 100%;
-    outline: none;
-    }
-    .input-term:focus { border-color: var(--accent); }
-    .task-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 0;
-    border-bottom: 1px dashed var(--border);
-    }
-    .task-item:last-child { border-bottom: none; }
-    .task-main { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
-    .task-check {
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    border: 1px solid var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    color: var(--accent);
-    flex-shrink: 0;
-    }
-    .task-text { font-size: 13px; }
-    .task-text.done { text-decoration: line-through; color: var(--muted); }
-    .task-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
-    .task-del {
-    background: none;
-    border: none;
-    color: var(--muted);
-    font-family: inherit;
-    font-size: 14px;
-    cursor: pointer;
-    padding: 4px 6px;
-    }
-    .task-del:active, .task-del:hover { color: var(--danger); }
+        .fs-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
 
-    /* AGENT */
-    .agent-controls {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    }
-    .quick-prompts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-    }
-    .chat-box {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 44dvh;
-    overflow-y: auto;
-    padding: 4px 0;
-    }
-    .msg {
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.45;
-    white-space: pre-wrap;
-    word-break: break-word;
-    }
-    .msg.user {
-    background: #102419;
-    border: 1px solid var(--accent);
-    color: var(--text);
-    align-self: flex-end;
-    max-width: 90%;
-    }
-    .msg.bot {
-    background: #070b09;
-    border: 1px solid var(--border);
-    color: var(--text);
-    align-self: flex-start;
-    max-width: 95%;
-    }
-    .msg.err {
-    border-color: var(--danger);
-    color: var(--danger);
-    }
+        .fs-btn:active,
+        .fs-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
 
-    nav {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    border-top: 1px solid var(--border);
-    background: #070b09;
-    }
-    nav button {
-    background: none;
-    border: none;
-    color: var(--muted);
-    font-family: inherit;
-    font-size: 11px;
-    padding: 14px 4px;
-    cursor: pointer;
-    letter-spacing: 0.06em;
-    }
-    nav button.active {
-    color: var(--accent);
-    border-top: 2px solid var(--accent);
-    font-weight: 700;
-    }
-</style>
+        main {
+            flex: 1;
+            padding: 14px;
+            overflow-y: auto;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+
+        .metrics-grid .card {
+            margin-bottom: 0;
+        }
+
+        .card-title {
+            font-size: 10px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 6px;
+        }
+
+        .big-val {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .sub-val {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .bar-bg {
+            height: 5px;
+            background: #131f18;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .bar-fill.warn {
+            background: var(--warn);
+        }
+
+        .bar-fill.danger {
+            background: var(--danger);
+        }
+
+        .disk-item {
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border);
+            font-size: 12px;
+        }
+
+        .disk-item:last-child {
+            border-bottom: none;
+            padding-bottom: 2px;
+        }
+
+        .disk-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px dashed var(--border);
+            font-size: 12px;
+        }
+
+        .status-row:last-child {
+            border-bottom: none;
+        }
+
+        .badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+        }
+
+        .badge.on {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .badge.off {
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        .alert-box {
+            border-color: var(--danger);
+            color: var(--danger);
+            font-size: 12px;
+            display: none;
+        }
+
+        .macro-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        @media (min-width: 640px) {
+            .macro-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .macro-btn {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            padding: 16px 6px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.08s ease, border-color 0.15s ease;
+        }
+
+        .macro-btn:active {
+            transform: scale(0.95);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .macro-btn.danger-btn:active {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .macro-icon {
+            font-size: 22px;
+            line-height: 1;
+        }
+
+        .macro-label {
+            letter-spacing: 0.04em;
+        }
+
+        .log {
+            font-size: 12px;
+            color: var(--accent);
+            margin: 10px 0 12px;
+            min-height: 16px;
+        }
+
+        /* MEDIA & CLIPBOARD */
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .media-btn {
+            background: #070b09;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            padding: 16px 6px;
+            font-family: inherit;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: transform 0.08s ease, border-color 0.15s ease;
+        }
+
+        .media-btn span {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.06em;
+        }
+
+        .media-btn:active {
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: scale(0.95);
+        }
+
+        .clip-area {
+            background: #070b09;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 12px;
+            padding: 10px;
+            width: 100%;
+            min-height: 120px;
+            resize: vertical;
+            outline: none;
+        }
+
+        .clip-area:focus {
+            border-color: var(--accent);
+        }
+
+        .clip-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        /* TASKS & POMODORO */
+        .pomo-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pomo-time {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 0.06em;
+        }
+
+        .pomo-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-sm {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 11px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-sm.primary {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-sm.danger {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .btn-sm:active {
+            transform: scale(0.96);
+        }
+
+        .task-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .task-form-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-term {
+            background: #070b09;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 12px;
+            padding: 8px 10px;
+            width: 100%;
+            outline: none;
+        }
+
+        .input-term:focus {
+            border-color: var(--accent);
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        .task-main {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .task-check {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .task-text {
+            font-size: 13px;
+        }
+
+        .task-text.done {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+
+        .task-meta {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .task-del {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 4px 6px;
+        }
+
+        .task-del:active,
+        .task-del:hover {
+            color: var(--danger);
+        }
+
+        /* AGENT */
+        .agent-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .quick-prompts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .ps-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            border-bottom: 1px dashed var(--border);
+            font-size: 11px;
+        }
+
+        .ps-item:last-child {
+            border-bottom: none;
+        }
+
+        .chat-box {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 40dvh;
+            overflow-y: auto;
+            padding: 4px 0;
+        }
+
+        .msg {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .msg.user {
+            background: #102419;
+            border: 1px solid var(--accent);
+            color: var(--text);
+            align-self: flex-end;
+            max-width: 90%;
+        }
+
+        .msg.bot {
+            background: #070b09;
+            border: 1px solid var(--border);
+            color: var(--text);
+            align-self: flex-start;
+            max-width: 95%;
+        }
+
+        .msg.err {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        nav {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            border-top: 1px solid var(--border);
+            background: #070b09;
+        }
+
+        nav button {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 11px;
+            padding: 14px 2px;
+            cursor: pointer;
+            letter-spacing: 0.04em;
+        }
+
+        nav button.active {
+            color: var(--accent);
+            border-top: 2px solid var(--accent);
+            font-weight: 700;
+        }
+    </style>
 </head>
+
 <body>
-<header>
-    <span class="brand">&gt; mr-robot-dock_</span>
-    <div class="header-right">
-    <button class="fs-btn" id="fs-btn" onclick="toggleFullscreen()">[ ] FULL</button>
-    <span class="clock" id="clock">--:--:--</span>
-    </div>
-</header>
-
-<main>
-    <!-- ABA 1: PULSE -->
-    <section id="tab-pulse" class="tab-panel active">
-    <div class="card alert-box" id="alerts-box"></div>
-
-    <div class="metrics-grid">
-        <div class="card">
-        <div class="card-title">CPU</div>
-        <div class="big-val" id="cpu-val">--%</div>
-        <div class="sub-val" id="uptime-val">up --</div>
-        <div class="bar-bg"><div class="bar-fill" id="cpu-bar"></div></div>
+    <header>
+        <span class="brand">&gt; mr-robot-dock_</span>
+        <div class="header-right">
+            <button class="fs-btn" id="fs-btn" onclick="toggleFullscreen()">[ ] FULL</button>
+            <span class="clock" id="clock">--:--:--</span>
         </div>
-        <div class="card">
-        <div class="card-title">RAM</div>
-        <div class="big-val" id="ram-val">--%</div>
-        <div class="sub-val" id="ram-sub">-- / -- GB</div>
-        <div class="bar-bg"><div class="bar-fill" id="ram-bar"></div></div>
-        </div>
-    </div>
+    </header>
 
-    <div class="card">
-        <div class="card-title">Rede (Tempo Real)</div>
-        <div style="display:flex; justify-content:space-between; font-size:13px;">
-        <span>&darr; <strong id="net-down" style="color:var(--accent)">0.0 KB/s</strong></span>
-        <span>&uarr; <strong id="net-up">0.0 KB/s</strong></span>
-        </div>
-    </div>
+    <main>
+        <!-- ABA 1: PULSE -->
+        <section id="tab-pulse" class="tab-panel active">
+            <div class="card alert-box" id="alerts-box"></div>
 
-    <div class="card">
-        <div class="card-title">Discos</div>
-        <div id="disks-list"><div class="sub-val">carregando...</div></div>
-    </div>
+            <div class="metrics-grid">
+                <div class="card">
+                    <div class="card-title">CPU</div>
+                    <div class="big-val" id="cpu-val">--%</div>
+                    <div class="sub-val" id="uptime-val">up --</div>
+                    <div class="bar-bg">
+                        <div class="bar-fill" id="cpu-bar"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">RAM</div>
+                    <div class="big-val" id="ram-val">--%</div>
+                    <div class="sub-val" id="ram-sub">-- / -- GB</div>
+                    <div class="bar-bg">
+                        <div class="bar-fill" id="ram-bar"></div>
+                    </div>
+                </div>
+            </div>
 
-    <div class="card">
-        <div class="card-title">Top Processos (RAM)</div>
-        <div id="procs-list"><div class="sub-val">carregando...</div></div>
-    </div>
+            <div class="card">
+                <div class="card-title">Rede (Tempo Real)</div>
+                <div style="display:flex; justify-content:space-between; font-size:13px;">
+                    <span>&darr; <strong id="net-down" style="color:var(--accent)">0.0 KB/s</strong></span>
+                    <span>&uarr; <strong id="net-up">0.0 KB/s</strong></span>
+                </div>
+            </div>
 
-    <div class="card">
-        <div class="card-title">Servicos Locais</div>
-        <div class="status-row">
-        <span>personal-assistant (:8080)</span>
-        <span class="badge off" id="st-personal_assistant">OFFLINE</span>
-        </div>
-        <div class="status-row">
-        <span>byte-pocket-server (:8000)</span>
-        <span class="badge off" id="st-byte_pocket_server">OFFLINE</span>
-        </div>
-        <div class="status-row">
-        <span>ollama (:11434)</span>
-        <span class="badge off" id="st-ollama">OFFLINE</span>
-        </div>
-    </div>
-    </section>
+            <div class="card">
+                <div class="card-title">Discos</div>
+                <div id="disks-list">
+                    <div class="sub-val">carregando...</div>
+                </div>
+            </div>
 
-    <!-- ABA 2: MACRO (12 botões) -->
-    <section id="tab-macro" class="tab-panel">
-    <div class="card-title" style="margin-bottom:10px;">Atalhos Locais (Windows)</div>
-    <div class="macro-grid">
-        <button class="macro-btn" onclick="runMacro('open_vscode')">
-        <span class="macro-icon">💻</span>
-        <span class="macro-label">VS CODE</span>
-        </button>
-        <button class="macro-btn" onclick="runMacro('open_terminal')">
-        <span class="macro-icon">&gt;_</span>
-        <span class="macro-label">TERMINAL</span>
-        </button>
-        <button class="macro-btn" onclick="runMacro('open_assistant')">
-        <span class="macro-icon">🤖</span>
-        <span class="macro-label">ASSISTANT</span>
-        </button>
-        <button class="macro-btn" onclick="runMacro('open_intellij')">
-        <span class="macro-icon">☕</span>
-        <span class="macro-label">INTELLIJ</span>
-        </button>
+            <div class="card">
+                <div class="card-title">Top Processos (RAM)</div>
+                <div id="procs-list">
+                    <div class="sub-val">carregando...</div>
+                </div>
+            </div>
 
-        <button class="macro-btn" onclick="runMacro('open_chrome')">
-        <span class="macro-icon">🌐</span>
-        <span class="macro-label">CHROME</span>
-        </button>
-        <button class="macro-btn" onclick="runMacro('open_gemini')">
-        <span class="macro-icon">✨</span>
-        <span class="macro-label">GEMINI</span>
-        </button>
-        <button class="macro-btn" onclick="runMacro('open_ollama')">
-        <span class="macro-icon">🦙</span>
-        <span class="macro-label">OLLAMA</span>
-        </button>
-        <button class="macro-btn" onclick="runMacro('open_projects')">
-        <span class="macro-icon">📁</span>
-        <span class="macro-label">PROJETOS</span>
-        </button>
+            <div class="card">
+                <div class="card-title">Servicos Locais</div>
+                <div class="status-row">
+                    <span>personal-assistant (:8080)</span>
+                    <span class="badge off" id="st-personal_assistant">OFFLINE</span>
+                </div>
+                <div class="status-row">
+                    <span>byte-pocket-server (:8000)</span>
+                    <span class="badge off" id="st-byte_pocket_server">OFFLINE</span>
+                </div>
+                <div class="status-row">
+                    <span>ollama (:11434)</span>
+                    <span class="badge off" id="st-ollama">OFFLINE</span>
+                </div>
+            </div>
+        </section>
 
-        <button class="macro-btn" onclick="runMacro('open_github')">
-        <span class="macro-icon">🐙</span>
-        <span class="macro-label">GITHUB</span>
-        </button>
-        <button class="macro-btn" onclick="runMacro('open_linkedin')">
-        <span class="macro-icon">💼</span>
-        <span class="macro-label">LINKEDIN</span>
-        </button>
-        <button class="macro-btn" onclick="runMacro('open_gmail')">
-        <span class="macro-icon">📬</span>
-        <span class="macro-label">GMAIL</span>
-        </button>
-        <button class="macro-btn danger-btn" onclick="runMacro('lock_pc')">
-        <span class="macro-icon">🔒</span>
-        <span class="macro-label">LOCK</span>
-        </button>
-    </div>
-    <div class="log" id="macro-log"></div>
-    </section>
+        <!-- ABA 2: MACRO (12 botões) -->
+        <section id="tab-macro" class="tab-panel">
+            <div class="card-title" style="margin-bottom:10px;">Atalhos Locais (Windows)</div>
+            <div class="macro-grid">
+                <button class="macro-btn" onclick="runMacro('open_vscode')">
+                    <span class="macro-icon">💻</span>
+                    <span class="macro-label">VS CODE</span>
+                </button>
+                <button class="macro-btn" onclick="runMacro('open_terminal')">
+                    <span class="macro-icon">&gt;_</span>
+                    <span class="macro-label">TERMINAL</span>
+                </button>
+                <button class="macro-btn" onclick="runMacro('open_assistant')">
+                    <span class="macro-icon">🤖</span>
+                    <span class="macro-label">ASSISTANT</span>
+                </button>
+                <button class="macro-btn" onclick="runMacro('open_intellij')">
+                    <span class="macro-icon">☕</span>
+                    <span class="macro-label">INTELLIJ</span>
+                </button>
 
-    <!-- ABA 3: TASKS -->
-    <section id="tab-tasks" class="tab-panel">
-    <div class="card">
-        <div class="card-title">Timer de Foco (Pomodoro)</div>
-        <div class="pomo-row">
-        <div class="pomo-time" id="pomo-display">25:00</div>
-        <div class="pomo-actions">
-            <button class="btn-sm primary" id="pomo-toggle" onclick="togglePomodoro()">START</button>
-            <button class="btn-sm" onclick="resetPomodoro()">RESET</button>
-        </div>
-        </div>
-    </div>
+                <button class="macro-btn" onclick="runMacro('open_chrome')">
+                    <span class="macro-icon">🌐</span>
+                    <span class="macro-label">CHROME</span>
+                </button>
+                <button class="macro-btn" onclick="runMacro('open_gemini')">
+                    <span class="macro-icon">✨</span>
+                    <span class="macro-label">GEMINI</span>
+                </button>
+                <button class="macro-btn" onclick="runMacro('open_ollama')">
+                    <span class="macro-icon">🦙</span>
+                    <span class="macro-label">OLLAMA</span>
+                </button>
+                <button class="macro-btn" onclick="runMacro('open_projects')">
+                    <span class="macro-icon">📁</span>
+                    <span class="macro-label">PROJETOS</span>
+                </button>
 
-    <div class="card">
-        <div class="card-title">Nova Tarefa</div>
-        <form class="task-form" onsubmit="createTask(event)">
-        <input type="text" id="task-title" class="input-term" placeholder="Ex.: Revisar arquitetura..." required />
-        <div class="task-form-row">
-            <input type="text" id="task-category" class="input-term" placeholder="Categoria (ex.: Estudo)" />
-            <input type="time" id="task-time" class="input-term" style="max-width:110px;" />
-            <button type="submit" class="btn-sm primary" style="white-space:nowrap;">+ ADD</button>
-        </div>
-        </form>
-    </div>
+                <button class="macro-btn" onclick="runMacro('open_github')">
+                    <span class="macro-icon">🐙</span>
+                    <span class="macro-label">GITHUB</span>
+                </button>
+                <button class="macro-btn" onclick="runMacro('open_linkedin')">
+                    <span class="macro-icon">💼</span>
+                    <span class="macro-label">LINKEDIN</span>
+                </button>
+                <button class="macro-btn" onclick="runMacro('open_gmail')">
+                    <span class="macro-icon">📬</span>
+                    <span class="macro-label">GMAIL</span>
+                </button>
+                <button class="macro-btn danger-btn" onclick="runMacro('lock_pc')">
+                    <span class="macro-icon">🔒</span>
+                    <span class="macro-label">LOCK</span>
+                </button>
+            </div>
+            <div class="log" id="macro-log"></div>
+        </section>
 
-    <div class="card">
-        <div class="card-title" style="display:flex; justify-content:space-between;">
-        <span>Tarefas do Dia</span>
-        <span id="tasks-count">0</span>
-        </div>
-        <div id="tasks-list"><div class="sub-val">carregando...</div></div>
-    </div>
-    </section>
+        <!-- ABA 3: MIDIA (Controle Remoto + Clipboard) -->
+        <section id="tab-midia" class="tab-panel">
+            <div class="card">
+                <div class="card-title">Controle de Midia (Pip-Boy Remote)</div>
+                <div class="media-grid">
+                    <button class="media-btn" onclick="sendMedia('prev')" title="Anterior">
+                        ⏮<span>ANTERIOR</span>
+                    </button>
+                    <button class="media-btn" onclick="sendMedia('play_pause')" title="Play/Pause">
+                        ⏯<span>PLAY/PAUSE</span>
+                    </button>
+                    <button class="media-btn" onclick="sendMedia('next')" title="Proxima">
+                        ⏭<span>PROXIMA</span>
+                    </button>
+                    <button class="media-btn" onclick="sendMedia('vol_down')" title="Vol -">
+                        🔉<span>VOL -</span>
+                    </button>
+                    <button class="media-btn" onclick="sendMedia('vol_up')" title="Vol +">
+                        🔊<span>VOL +</span>
+                    </button>
+                    <button class="media-btn" onclick="sendMedia('mute')" title="Mute">
+                        🔇<span>MUTE</span>
+                    </button>
+                </div>
+                <div class="log" id="media-log" style="margin-bottom:0;"></div>
+            </div>
 
-    <!-- ABA 4: AGENT -->
-    <section id="tab-agent" class="tab-panel">
-    <div class="card">
-        <div class="card-title" style="display:flex; justify-content:space-between;">
-        <span>Ollama Local (:11434)</span>
-        <span class="badge off" id="agent-status">OFFLINE</span>
-        </div>
-        <div class="agent-controls">
-        <select id="agent-model" class="input-term">
-            <option value="qwen2.5:3b">qwen2.5:3b</option>
-        </select>
-        <button class="btn-sm" onclick="loadAgentModels()">↻</button>
-        </div>
-        <div class="quick-prompts">
-        <button class="btn-sm" onclick="quickAsk('Resuma o status atual do meu PC em 2 linhas.')">Status PC</button>
-        <button class="btn-sm" onclick="quickAsk('Quais são minhas tarefas pendentes e qual devo priorizar?')">Priorizar Tasks</button>
-        </div>
-    </div>
+            <div class="card">
+                <div class="card-title">Clipboard PC &harr; Celular</div>
+                <textarea id="clip-text" class="clip-area"
+                    placeholder="Cole um link ou texto aqui para mandar ao PC..."></textarea>
+                <div class="clip-actions">
+                    <button class="btn-sm primary" onclick="pushClipboard()">ENVIAR P/ PC</button>
+                    <button class="btn-sm" onclick="pullClipboard()">PUXAR DO PC</button>
+                    <button class="btn-sm" onclick="clearClipboardBox()">LIMPAR</button>
+                    <span class="sub-val" id="clip-status" style="margin-top:0;"></span>
+                </div>
+            </div>
+        </section>
 
-    <div class="card">
-        <div class="card-title" style="display:flex; justify-content:space-between;">
-        <span>Terminal IA</span>
-        <button class="btn-sm" style="padding:2px 6px; font-size:10px;" onclick="clearChat()">LIMPAR</button>
-        </div>
-        <div class="chat-box" id="chat-box">
-        <div class="msg bot">Pronto. Conectado ao Ollama local com contexto do seu PC e das suas tarefas.</div>
-        </div>
-        <form class="task-form-row" style="margin-top:10px;" onsubmit="sendAgentMessage(event)">
-        <input type="text" id="agent-input" class="input-term" placeholder="Pergunte ao agente local..." required />
-        <button type="submit" class="btn-sm primary" id="agent-send">ENV</button>
-        </form>
-    </div>
-    </section>
-</main>
+        <!-- ABA 4: TASKS -->
+        <section id="tab-tasks" class="tab-panel">
+            <div class="card">
+                <div class="card-title">Timer de Foco (Pomodoro)</div>
+                <div class="pomo-row">
+                    <div class="pomo-time" id="pomo-display">25:00</div>
+                    <div class="pomo-actions">
+                        <button class="btn-sm primary" id="pomo-toggle" onclick="togglePomodoro()">START</button>
+                        <button class="btn-sm" onclick="resetPomodoro()">RESET</button>
+                    </div>
+                </div>
+            </div>
 
-<nav>
-    <button class="active" onclick="switchTab('pulse', this)">PULSE</button>
-    <button onclick="switchTab('macro', this)">MACRO</button>
-    <button onclick="switchTab('tasks', this)">TASKS</button>
-    <button onclick="switchTab('agent', this)">AGENT</button>
-</nav>
+            <div class="card">
+                <div class="card-title">Nova Tarefa</div>
+                <form class="task-form" onsubmit="createTask(event)">
+                    <input type="text" id="task-title" class="input-term" placeholder="Ex.: Revisar arquitetura..."
+                        required />
+                    <div class="task-form-row">
+                        <input type="text" id="task-category" class="input-term"
+                            placeholder="Categoria (ex.: Estudo)" />
+                        <input type="time" id="task-time" class="input-term" style="max-width:110px;" />
+                        <button type="submit" class="btn-sm primary" style="white-space:nowrap;">+ ADD</button>
+                    </div>
+                </form>
+            </div>
 
-<script>
-    function updateClock() {
-    document.getElementById('clock').textContent = new Date().toLocaleTimeString('pt-BR');
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
+            <div class="card">
+                <div class="card-title" style="display:flex; justify-content:space-between;">
+                    <span>Tarefas do Dia</span>
+                    <span id="tasks-count">0</span>
+                </div>
+                <div id="tasks-list">
+                    <div class="sub-val">carregando...</div>
+                </div>
+            </div>
+        </section>
 
-    function switchTab(name, btn) {
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    btn.classList.add('active');
-    if (name === 'tasks') loadTasks();
-    if (name === 'agent') loadAgentModels();
-    }
+        <!-- ABA 5: AGENT -->
+        <section id="tab-agent" class="tab-panel">
+            <div class="card">
+                <div class="card-title" style="display:flex; justify-content:space-between;">
+                    <span>Ollama Local (:11434)</span>
+                    <span class="badge off" id="agent-status">OFFLINE</span>
+                </div>
+                <div class="agent-controls">
+                    <select id="agent-model" class="input-term">
+                        <option value="qwen2.5:3b">qwen2.5:3b</option>
+                    </select>
+                    <button class="btn-sm" onclick="refreshAgentTab()">↻</button>
+                </div>
+                <div class="quick-prompts">
+                    <button class="btn-sm" onclick="quickAsk('Resuma o status atual do meu PC em 2 linhas.')">Status
+                        PC</button>
+                    <button class="btn-sm"
+                        onclick="quickAsk('Quais são minhas tarefas pendentes e qual devo priorizar?')">Priorizar
+                        Tasks</button>
+                </div>
+            </div>
 
-    function barClass(pct) {
-    return pct >= 85 ? 'danger' : pct >= 65 ? 'warn' : '';
-    }
+            <div class="card">
+                <div class="card-title" style="display:flex; justify-content:space-between;">
+                    <span>Modelos na RAM (ollama ps)</span>
+                    <button class="btn-sm" style="padding:2px 6px; font-size:10px;"
+                        onclick="loadRunningModels()">↻</button>
+                </div>
+                <div id="ps-list">
+                    <div class="sub-val">nenhum modelo carregado</div>
+                </div>
+            </div>
 
-    function setBar(el, pct) {
-    el.style.width = Math.min(100, pct) + '%';
-    el.className = 'bar-fill' + (pct >= 85 ? ' danger' : pct >= 65 ? ' warn' : '');
-    }
+            <div class="card">
+                <div class="card-title" style="display:flex; justify-content:space-between;">
+                    <span>Terminal IA</span>
+                    <button class="btn-sm" style="padding:2px 6px; font-size:10px;"
+                        onclick="clearChat()">LIMPAR</button>
+                </div>
+                <div class="chat-box" id="chat-box">
+                    <div class="msg bot">Pronto. Conectado ao Ollama local com contexto do seu PC e das suas tarefas.
+                    </div>
+                </div>
+                <form class="task-form-row" style="margin-top:10px;" onsubmit="sendAgentMessage(event)">
+                    <input type="text" id="agent-input" class="input-term" placeholder="Pergunte ao agente local..."
+                        required />
+                    <button type="submit" class="btn-sm primary" id="agent-send">ENV</button>
+                </form>
+            </div>
+        </section>
+    </main>
 
-    async function refreshTelemetry() {
-    try {
-        const res = await fetch('/api/telemetry');
-        const data = await res.json();
-        if (!data.ok) return;
-        const t = data.telemetry;
+    <nav>
+        <button class="active" onclick="switchTab('pulse', this)">PULSE</button>
+        <button onclick="switchTab('macro', this)">MACRO</button>
+        <button onclick="switchTab('midia', this)">MIDIA</button>
+        <button onclick="switchTab('tasks', this)">TASKS</button>
+        <button onclick="switchTab('agent', this)">AGENT</button>
+    </nav>
 
-        document.getElementById('cpu-val').textContent = t.cpu_percent.toFixed(1) + '%';
-        document.getElementById('uptime-val').textContent = 'up ' + t.uptime;
-        setBar(document.getElementById('cpu-bar'), t.cpu_percent);
+    <script>
+        function updateClock() {
+            document.getElementById('clock').textContent = new Date().toLocaleTimeString('pt-BR');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
 
-        document.getElementById('ram-val').textContent = t.ram.percent.toFixed(1) + '%';
-        document.getElementById('ram-sub').textContent = `${t.ram.used_gb} / ${t.ram.total_gb} GB`;
-        setBar(document.getElementById('ram-bar'), t.ram.percent);
+        function switchTab(name, btn) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            btn.classList.add('active');
+            if (name === 'tasks') loadTasks();
+            if (name === 'agent') refreshAgentTab();
+        }
 
-        document.getElementById('net-down').textContent = `${t.network.down_kbps.toFixed(1)} KB/s`;
-        document.getElementById('net-up').textContent = `${t.network.up_kbps.toFixed(1)} KB/s`;
+        function barClass(pct) {
+            return pct >= 85 ? 'danger' : pct >= 65 ? 'warn' : '';
+        }
 
-        document.getElementById('disks-list').innerHTML = t.disks.map(d =>
-        `<div class="disk-item">
+        function setBar(el, pct) {
+            el.style.width = Math.min(100, pct) + '%';
+            el.className = 'bar-fill' + (pct >= 85 ? ' danger' : pct >= 65 ? ' warn' : '');
+        }
+
+        async function refreshTelemetry() {
+            try {
+                const res = await fetch('/api/telemetry');
+                const data = await res.json();
+                if (!data.ok) return;
+                const t = data.telemetry;
+
+                document.getElementById('cpu-val').textContent = t.cpu_percent.toFixed(1) + '%';
+                document.getElementById('uptime-val').textContent = 'up ' + t.uptime;
+                setBar(document.getElementById('cpu-bar'), t.cpu_percent);
+
+                document.getElementById('ram-val').textContent = t.ram.percent.toFixed(1) + '%';
+                document.getElementById('ram-sub').textContent = `${t.ram.used_gb} / ${t.ram.total_gb} GB`;
+                setBar(document.getElementById('ram-bar'), t.ram.percent);
+
+                document.getElementById('net-down').textContent = `${t.network.down_kbps.toFixed(1)} KB/s`;
+                document.getElementById('net-up').textContent = `${t.network.up_kbps.toFixed(1)} KB/s`;
+
+                document.getElementById('disks-list').innerHTML = t.disks.map(d =>
+                    `<div class="disk-item">
             <div class="disk-head">
-            <span>${d.mount}</span>
-            <span>${d.used_gb}/${d.total_gb} GB (${d.percent}%)</span>
+                <span>${d.mount}</span>
+                <span>${d.used_gb}/${d.total_gb} GB (${d.percent}%)</span>
             </div>
             <div class="bar-bg">
-            <div class="bar-fill ${barClass(d.percent)}" style="width:${Math.min(100, d.percent)}%"></div>
+                <div class="bar-fill ${barClass(d.percent)}" style="width:${Math.min(100, d.percent)}%"></div>
             </div>
-        </div>`
-        ).join('');
+            </div>`
+                ).join('');
 
-        document.getElementById('procs-list').innerHTML = t.top_ram.map(p =>
-        `<div class="status-row"><span>${p.name}</span><span>${p.ram_percent}%</span></div>`
-        ).join('');
+                document.getElementById('procs-list').innerHTML = t.top_ram.map(p =>
+                    `<div class="status-row"><span>${p.name}</span><span>${p.ram_percent}%</span></div>`
+                ).join('');
 
-        const alertBox = document.getElementById('alerts-box');
-        if (t.alerts && t.alerts.length > 0) {
-        alertBox.style.display = 'block';
-        alertBox.textContent = '! ALERTA: ' + t.alerts.join(' | ');
-        } else {
-        alertBox.style.display = 'none';
+                const alertBox = document.getElementById('alerts-box');
+                if (t.alerts && t.alerts.length > 0) {
+                    alertBox.style.display = 'block';
+                    alertBox.textContent = '! ALERTA: ' + t.alerts.join(' | ');
+                } else {
+                    alertBox.style.display = 'none';
+                }
+            } catch (e) { }
         }
-    } catch (e) {}
-    }
 
-    async function refreshStatus() {
-    try {
-        const res = await fetch('/api/status');
-        const data = await res.json();
-        if (!data.ok) return;
-        for (const [key, isUp] of Object.entries(data.services)) {
-        const el = document.getElementById('st-' + key);
-        if (!el) continue;
-        el.textContent = isUp ? 'ONLINE' : 'OFFLINE';
-        el.className = 'badge ' + (isUp ? 'on' : 'off');
+        async function refreshStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                if (!data.ok) return;
+                for (const [key, isUp] of Object.entries(data.services)) {
+                    const el = document.getElementById('st-' + key);
+                    if (!el) continue;
+                    el.textContent = isUp ? 'ONLINE' : 'OFFLINE';
+                    el.className = 'badge ' + (isUp ? 'on' : 'off');
+                }
+            } catch (e) { }
         }
-    } catch (e) {}
-    }
 
-    refreshTelemetry();
-    refreshStatus();
-    setInterval(refreshTelemetry, 2000);
-    setInterval(refreshStatus, 5000);
+        refreshTelemetry();
+        refreshStatus();
+        setInterval(refreshTelemetry, 2000);
+        setInterval(refreshStatus, 5000);
 
-    async function runMacro(action) {
-    const log = document.getElementById('macro-log');
-    log.textContent = `> executando ${action}...`;
-    try {
-        const res = await fetch(`/api/macro/${action}`, { method: 'POST' });
-        const data = await res.json();
-        log.textContent = data.ok ? `> OK: ${action} disparado!` : `> ERRO: ${data.error}`;
-    } catch (e) {
-        log.textContent = `> ERRO de conexao com o servidor.`;
-    }
-    }
+        async function runMacro(action) {
+            const log = document.getElementById('macro-log');
+            log.textContent = `> executando ${action}...`;
+            try {
+                const res = await fetch(`/api/macro/${action}`, { method: 'POST' });
+                const data = await res.json();
+                log.textContent = data.ok ? `> OK: ${action} disparado!` : `> ERRO: ${data.error}`;
+            } catch (e) {
+                log.textContent = `> ERRO de conexao com o servidor.`;
+            }
+        }
 
-    // --- TASKS ---
-    function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[s]));
-    }
+        // --- MEDIA ---
+        async function sendMedia(action) {
+            const log = document.getElementById('media-log');
+            try {
+                const res = await fetch(`/api/media/${action}`, { method: 'POST' });
+                const data = await res.json();
+                log.textContent = data.ok ? `> midia: ${action}` : `> ERRO: ${data.error}`;
+            } catch (e) {
+                log.textContent = `> ERRO ao enviar comando de midia.`;
+            }
+        }
 
-    function renderTasks(tasks) {
-    const container = document.getElementById('tasks-list');
-    const countEl = document.getElementById('tasks-count');
-    const pending = tasks.filter(t => !t.completed).length;
-    countEl.textContent = `${pending} pendente(s) / ${tasks.length}`;
+        // --- CLIPBOARD ---
+        async function pushClipboard() {
+            const area = document.getElementById('clip-text');
+            const st = document.getElementById('clip-status');
+            const text = area.value;
+            st.textContent = 'enviando...';
+            try {
+                const res = await fetch('/api/clipboard', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                const data = await res.json();
+                st.textContent = data.ok ? 'copiado no PC!' : 'erro';
+            } catch (e) {
+                st.textContent = 'offline';
+            }
+        }
 
-    if (!tasks.length) {
-        container.innerHTML = '<div class="sub-val" style="padding:8px 0;">Nenhuma tarefa ainda.</div>';
-        return;
-    }
+        async function pullClipboard() {
+            const area = document.getElementById('clip-text');
+            const st = document.getElementById('clip-status');
+            st.textContent = 'puxando...';
+            try {
+                const res = await fetch('/api/clipboard');
+                const data = await res.json();
+                if (data.ok) {
+                    area.value = data.text || '';
+                    st.textContent = data.text ? 'recebido!' : '(vazio)';
+                } else {
+                    st.textContent = 'erro';
+                }
+            } catch (e) {
+                st.textContent = 'offline';
+            }
+        }
 
-    container.innerHTML = tasks.map(t => {
-        const meta = [t.time || null, t.category || 'Geral'].filter(Boolean).join(' • ');
-        return `
-        <div class="task-item">
-            <div class="task-main" onclick="toggleTask('${t.id}')">
+        function clearClipboardBox() {
+            document.getElementById('clip-text').value = '';
+            document.getElementById('clip-status').textContent = '';
+        }
+
+        // --- TASKS ---
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function renderTasks(tasks) {
+            const container = document.getElementById('tasks-list');
+            const countEl = document.getElementById('tasks-count');
+            const pending = tasks.filter(t => !t.completed).length;
+            countEl.textContent = `${pending} pendente(s) / ${tasks.length}`;
+
+            if (!tasks.length) {
+                container.innerHTML = '<div class="sub-val" style="padding:8px 0;">Nenhuma tarefa ainda.</div>';
+                return;
+            }
+
+            container.innerHTML = tasks.map(t => {
+                const meta = [t.time || null, t.category || 'Geral'].filter(Boolean).join(' • ');
+                return `
+    <div class="task-item">
+        <div class="task-main" onclick="toggleTask('${t.id}')">
             <div class="task-check">${t.completed ? 'X' : ''}</div>
-            <div>
-                <div class="task-text ${t.completed ? 'done' : ''}">${escapeHtml(t.title)}</div>
-                <div class="task-meta">${escapeHtml(meta)}</div>
+                <div>
+                    <div class="task-text ${t.completed ? 'done' : ''}">${escapeHtml(t.title)}</div>
+                    <div class="task-meta">${escapeHtml(meta)}</div>
             </div>
-            </div>
-            <button class="task-del" onclick="deleteTask('${t.id}')" title="Excluir">&times;</button>
         </div>
+    <button class="task-del" onclick="deleteTask('${t.id}')" title="Excluir">&times;</button>
+    </div>
         `;
-    }).join('');
-    }
+            }).join('');
+        }
 
-    async function loadTasks() {
-    try {
-        const res = await fetch('/api/tasks');
-        const data = await res.json();
-        if (data.ok) renderTasks(data.tasks);
-    } catch (e) {}
-    }
+        async function loadTasks() {
+            try {
+                const res = await fetch('/api/tasks');
+                const data = await res.json();
+                if (data.ok) renderTasks(data.tasks);
+            } catch (e) { }
+        }
 
-    async function createTask(e) {
-    e.preventDefault();
-    const titleEl = document.getElementById('task-title');
-    const catEl = document.getElementById('task-category');
-    const timeEl = document.getElementById('task-time');
-    const title = titleEl.value.trim();
-    if (!title) return;
+        async function createTask(e) {
+            e.preventDefault();
+            const titleEl = document.getElementById('task-title');
+            const catEl = document.getElementById('task-category');
+            const timeEl = document.getElementById('task-time');
+            const title = titleEl.value.trim();
+            if (!title) return;
 
-    try {
-        const res = await fetch('/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            title,
-            category: catEl.value.trim() || 'Geral',
-            time: timeEl.value || ''
-        })
+            try {
+                const res = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title,
+                        category: catEl.value.trim() || 'Geral',
+                        time: timeEl.value || ''
+                    })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    titleEl.value = '';
+                    catEl.value = '';
+                    timeEl.value = '';
+                    renderTasks(data.tasks);
+                }
+            } catch (e) { }
+        }
+
+        async function toggleTask(id) {
+            try {
+                const res = await fetch(`/api/tasks/${id}/toggle`, { method: 'POST' });
+                const data = await res.json();
+                if (data.ok) renderTasks(data.tasks);
+            } catch (e) { }
+        }
+
+        async function deleteTask(id) {
+            try {
+                const res = await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.ok) renderTasks(data.tasks);
+            } catch (e) { }
+        }
+
+        // --- POMODORO ---
+        let pomoSeconds = 25 * 60;
+        let pomoTimer = null;
+
+        function updatePomoDisplay() {
+            const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+            const s = String(pomoSeconds % 60).padStart(2, '0');
+            document.getElementById('pomo-display').textContent = `${m}:${s}`;
+        }
+
+        function togglePomodoro() {
+            const btn = document.getElementById('pomo-toggle');
+            if (pomoTimer) {
+                clearInterval(pomoTimer);
+                pomoTimer = null;
+                btn.textContent = 'START';
+                return;
+            }
+            btn.textContent = 'PAUSE';
+            pomoTimer = setInterval(() => {
+                if (pomoSeconds > 0) {
+                    pomoSeconds--;
+                    updatePomoDisplay();
+                } else {
+                    clearInterval(pomoTimer);
+                    pomoTimer = null;
+                    btn.textContent = 'START';
+                }
+            }, 1000);
+        }
+
+        function resetPomodoro() {
+            if (pomoTimer) {
+                clearInterval(pomoTimer);
+                pomoTimer = null;
+            }
+            pomoSeconds = 25 * 60;
+            updatePomoDisplay();
+            document.getElementById('pomo-toggle').textContent = 'START';
+        }
+
+        // --- AGENT (OLLAMA + PS) ---
+        function refreshAgentTab() {
+            loadAgentModels();
+            loadRunningModels();
+        }
+
+        async function loadAgentModels() {
+            const badge = document.getElementById('agent-status');
+            const select = document.getElementById('agent-model');
+            try {
+                const res = await fetch('/api/agent/models');
+                const data = await res.json();
+                badge.textContent = data.online ? 'ONLINE' : 'OFFLINE';
+                badge.className = 'badge ' + (data.online ? 'on' : 'off');
+                if (data.models && data.models.length > 0) {
+                    const prev = select.value;
+                    select.innerHTML = data.models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+                    if (data.models.includes(prev)) select.value = prev;
+                }
+            } catch (e) {
+                badge.textContent = 'OFFLINE';
+                badge.className = 'badge off';
+            }
+        }
+
+        async function loadRunningModels() {
+            const box = document.getElementById('ps-list');
+            try {
+                const res = await fetch('/api/agent/ps');
+                const data = await res.json();
+                const list = data.running || [];
+                if (!list.length) {
+                    box.innerHTML = '<div class="sub-val">nenhum modelo carregado na memoria</div>';
+                    return;
+                }
+                box.innerHTML = list.map(m => `
+        <div class="ps-item">
+            <span>${escapeHtml(m.name)} <span style="color:var(--muted)">(${m.size_gb} GB • ${m.processor})</span></span>
+            <button class="btn-sm danger" style="padding:3px 8px; font-size:10px;" onclick="unloadModel('${escapeHtml(m.name)}')">DESCARREGAR</button>
+        </div>
+        `).join('');
+            } catch (e) {
+                box.innerHTML = '<div class="sub-val">erro ao consultar ollama ps</div>';
+            }
+        }
+
+        async function unloadModel(model) {
+            try {
+                await fetch('/api/agent/unload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model })
+                });
+                setTimeout(loadRunningModels, 400);
+            } catch (e) { }
+        }
+
+        function appendMsg(text, type) {
+            const box = document.getElementById('chat-box');
+            const div = document.createElement('div');
+            div.className = 'msg ' + type;
+            div.textContent = text;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+            return div;
+        }
+
+        function clearChat() {
+            document.getElementById('chat-box').innerHTML =
+                '<div class="msg bot">Historico limpo. Pronto para a proxima pergunta.</div>';
+        }
+
+        function quickAsk(text) {
+            document.getElementById('agent-input').value = text;
+            sendAgentMessage(new Event('submit'));
+        }
+
+        async function sendAgentMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('agent-input');
+            const btn = document.getElementById('agent-send');
+            const model = document.getElementById('agent-model').value;
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            input.value = '';
+            appendMsg(prompt, 'user');
+            const loading = appendMsg('> pensando...', 'bot');
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/agent/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt, model, use_context: true })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    loading.textContent = data.reply;
+                    loadRunningModels();
+                } else {
+                    loading.className = 'msg err';
+                    loading.textContent = 'ERRO: ' + (data.error || 'Falha ao consultar Ollama');
+                }
+            } catch (err) {
+                loading.className = 'msg err';
+                loading.textContent = 'ERRO de conexao com o servidor.';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function toggleFullscreen() {
+            const btn = document.getElementById('fs-btn');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => { });
+                btn.textContent = '[x] EXIT';
+            } else {
+                document.exitFullscreen?.().catch(() => { });
+                btn.textContent = '[ ] FULL';
+            }
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            const btn = document.getElementById('fs-btn');
+            btn.textContent = document.fullscreenElement ? '[x] EXIT' : '[ ] FULL';
         });
-        const data = await res.json();
-        if (data.ok) {
-        titleEl.value = '';
-        catEl.value = '';
-        timeEl.value = '';
-        renderTasks(data.tasks);
-        }
-    } catch (e) {}
-    }
-
-    async function toggleTask(id) {
-    try {
-        const res = await fetch(`/api/tasks/${id}/toggle`, { method: 'POST' });
-        const data = await res.json();
-        if (data.ok) renderTasks(data.tasks);
-    } catch (e) {}
-    }
-
-    async function deleteTask(id) {
-    try {
-        const res = await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
-        const data = await res.json();
-        if (data.ok) renderTasks(data.tasks);
-    } catch (e) {}
-    }
-
-    // --- POMODORO ---
-    let pomoSeconds = 25 * 60;
-    let pomoTimer = null;
-
-    function updatePomoDisplay() {
-    const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
-    const s = String(pomoSeconds % 60).padStart(2, '0');
-    document.getElementById('pomo-display').textContent = `${m}:${s}`;
-    }
-
-    function togglePomodoro() {
-    const btn = document.getElementById('pomo-toggle');
-    if (pomoTimer) {
-        clearInterval(pomoTimer);
-        pomoTimer = null;
-        btn.textContent = 'START';
-        return;
-    }
-    btn.textContent = 'PAUSE';
-    pomoTimer = setInterval(() => {
-        if (pomoSeconds > 0) {
-        pomoSeconds--;
-        updatePomoDisplay();
-        } else {
-        clearInterval(pomoTimer);
-        pomoTimer = null;
-        btn.textContent = 'START';
-        }
-    }, 1000);
-    }
-
-    function resetPomodoro() {
-    if (pomoTimer) {
-        clearInterval(pomoTimer);
-        pomoTimer = null;
-    }
-      pomoSeconds = 25 * 60;
-    updatePomoDisplay();
-    document.getElementById('pomo-toggle').textContent = 'START';
-    }
-
-    // --- AGENT (TEXTO / OLLAMA) ---
-    async function loadAgentModels() {
-    const badge = document.getElementById('agent-status');
-    const select = document.getElementById('agent-model');
-    try {
-        const res = await fetch('/api/agent/models');
-        const data = await res.json();
-        badge.textContent = data.online ? 'ONLINE' : 'OFFLINE';
-        badge.className = 'badge ' + (data.online ? 'on' : 'off');
-        if (data.models && data.models.length > 0) {
-        const prev = select.value;
-        select.innerHTML = data.models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-        if (data.models.includes(prev)) select.value = prev;
-        }
-    } catch (e) {
-        badge.textContent = 'OFFLINE';
-        badge.className = 'badge off';
-    }
-    }
-
-    function appendMsg(text, type) {
-    const box = document.getElementById('chat-box');
-    const div = document.createElement('div');
-    div.className = 'msg ' + type;
-    div.textContent = text;
-    box.appendChild(div);
-    box.scrollTop = box.scrollHeight;
-    return div;
-    }
-
-    function clearChat() {
-    document.getElementById('chat-box').innerHTML =
-        '<div class="msg bot">Historico limpo. Pronto para a proxima pergunta.</div>';
-    }
-
-    function quickAsk(text) {
-    document.getElementById('agent-input').value = text;
-    sendAgentMessage(new Event('submit'));
-    }
-
-    async function sendAgentMessage(e) {
-    e.preventDefault();
-    const input = document.getElementById('agent-input');
-    const btn = document.getElementById('agent-send');
-    const model = document.getElementById('agent-model').value;
-    const prompt = input.value.trim();
-    if (!prompt) return;
-
-    input.value = '';
-    appendMsg(prompt, 'user');
-    const loading = appendMsg('> pensando...', 'bot');
-    btn.disabled = true;
-
-    try {
-        const res = await fetch('/api/agent/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, model, use_context: true })
-        });
-        const data = await res.json();
-        if (data.ok) {
-        loading.textContent = data.reply;
-        } else {
-        loading.className = 'msg err';
-        loading.textContent = 'ERRO: ' + (data.error || 'Falha ao consultar Ollama');
-        }
-    } catch (err) {
-        loading.className = 'msg err';
-        loading.textContent = 'ERRO de conexao com o servidor.';
-    } finally {
-        btn.disabled = false;
-    }
-    }
-
-    function toggleFullscreen() {
-    const btn = document.getElementById('fs-btn');
-    if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-        btn.textContent = '[x] EXIT';
-    } else {
-        document.exitFullscreen?.().catch(() => {});
-        btn.textContent = '[ ] FULL';
-    }
-    }
-
-    document.addEventListener('fullscreenchange', () => {
-    const btn = document.getElementById('fs-btn');
-    btn.textContent = document.fullscreenElement ? '[x] EXIT' : '[ ] FULL';
-    });
-</script>
+    </script>
 </body>
+
 </html>

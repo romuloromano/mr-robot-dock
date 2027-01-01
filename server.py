@@ -1,27 +1,74 @@
 import ctypes
+import glob
 import json
+import os
 import socket
 import subprocess
-import urllib.error
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from modules.telemetry import collect_telemetry
 from modules.tasks import list_tasks, add_task, toggle_task, delete_task
-from modules.agent import list_models, chat_with_ollama
+from modules.agent import list_models, list_running_models, unload_model, chat_with_ollama
 
 BASE_DIR = Path(__file__).parent
 WEB_DIR = BASE_DIR / "web"
 PORT = 8090
 
-BYTE_POCKET_VOICE_URL = "http://127.0.0.1:8000/pocket/voice"
+
 
 SERVICES = {
     "personal_assistant": "http://127.0.0.1:8080",
     "byte_pocket_server": "http://127.0.0.1:8000/health",
     "ollama": "http://127.0.0.1:11434",
 }
+
+# Códigos de teclas virtuais de mídia do Windows (user32.keybd_event)
+MEDIA_KEYS = {
+    "play_pause": 0xB3,
+    "next": 0xB0,
+    "prev": 0xB1,
+    "vol_up": 0xAF,
+    "vol_down": 0xAE,
+    "mute": 0xAD,
+}
+
+
+def press_media_key(action: str) -> bool:
+    vk = MEDIA_KEYS.get(action)
+    if vk is None:
+        return False
+    KEYEVENTF_KEYUP = 0x0002
+    ctypes.windll.user32.keybd_event(vk, 0, 0, 0)
+    ctypes.windll.user32.keybd_event(vk, 0, KEYEVENTF_KEYUP, 0)
+    return True
+
+
+def get_windows_clipboard() -> str:
+    try:
+        out = subprocess.check_output(
+            ["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"],
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+        )
+        return out.decode("utf-8", errors="replace").rstrip("\r\n")
+    except Exception:
+        return ""
+
+
+def set_windows_clipboard(text: str) -> bool:
+    try:
+        proc = subprocess.Popen(
+            ["powershell", "-NoProfile", "-Command", "Set-Clipboard -Value ([Console]::In.ReadToEnd())"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        proc.communicate(input=text.encode("utf-8"), timeout=3)
+        return proc.returncode == 0
+    except Exception:
+        return False
 
 
 def start_ollama():
@@ -32,19 +79,11 @@ def start_ollama():
         ["cmd", "/c", "start", "Ollama Server", "ollama", "serve"],
         shell=True,
     )
-
-
-def lock_windows():
-    ctypes.windll.user32.LockWorkStation()
-
-
-import glob
-import os
-
+    
 def open_gemini_desktop():
     base_dir = r"C:\Users\romul\AppData\Local\Google\Gemini"
     
-    # Procura o Gemini.exe na raiz ou na pasta app-* mais recente
+    
     candidates = [
         os.path.join(base_dir, "Gemini.exe"),
         *sorted(glob.glob(os.path.join(base_dir, "app-*", "Gemini.exe")), reverse=True),
@@ -54,11 +93,14 @@ def open_gemini_desktop():
         if os.path.exists(exe):
             subprocess.Popen([exe])
             return
-
-    # Fallback: se não encontrar o executável, abre no navegador
+        
     subprocess.Popen(["start", "https://gemini.google.com"], shell=True)
-    
-    
+
+
+def lock_windows():
+    ctypes.windll.user32.LockWorkStation()
+
+
 MACROS = {
     # Linha 1
     "open_vscode": lambda: subprocess.Popen(["code"], shell=True),
@@ -110,30 +152,7 @@ def build_agent_context() -> str:
         f"Status do PC: CPU {t['cpu_percent']}%, RAM {t['ram']['percent']}% ({t['ram']['used_gb']}/{t['ram']['total_gb']} GB), uptime {t['uptime']}.\n"
         f"Tarefas pendentes hoje: {pending_str}."
     )
-
-
-def proxy_voice_to_byte_pocket(wav_bytes: bytes, content_type: str = "audio/wav") -> tuple[bytes, str, int]:
-    """Encaminha o áudio WAV do smartphone para o byte-pocket-server (:8000)."""
-    req = urllib.request.Request(
-        BYTE_POCKET_VOICE_URL,
-        data=wav_bytes,
-        headers={"Content-Type": content_type},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            ctype = resp.headers.get("Content-Type", "application/json; charset=utf-8")
-            return resp.read(), ctype, resp.status
-    except urllib.error.HTTPError as e:
-        return e.read(), "application/json; charset=utf-8", e.code
-    except Exception:
-        err = json.dumps({
-            "ok": False,
-            "error": "byte-pocket-server offline na porta 8000.",
-        }).encode("utf-8")
-        return err, "application/json; charset=utf-8", 502
-
-
+    
 class DockHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_DIR), **kwargs)
@@ -173,6 +192,10 @@ class DockHandler(SimpleHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(e)}, 500)
             return
 
+        if self.path == "/api/clipboard":
+            self._send_json({"ok": True, "text": get_windows_clipboard()})
+            return
+
         if self.path == "/api/agent/models":
             models = list_models()
             self._send_json({
@@ -180,6 +203,10 @@ class DockHandler(SimpleHTTPRequestHandler):
                 "models": models,
                 "online": len(models) > 0 or check_url("http://127.0.0.1:11434"),
             })
+            return
+
+        if self.path == "/api/agent/ps":
+            self._send_json({"ok": True, "running": list_running_models()})
             return
 
         super().do_GET()
@@ -196,6 +223,24 @@ class DockHandler(SimpleHTTPRequestHandler):
                 self._send_json({"ok": True, "executed": action})
             except Exception as e:
                 self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if self.path.startswith("/api/media/"):
+            action = self.path.split("/api/media/", 1)[1].strip("/")
+            if press_media_key(action):
+                self._send_json({"ok": True, "action": action})
+            else:
+                self._send_json({"ok": False, "error": f"Acao de midia '{action}' invalida"}, 400)
+            return
+
+        if self.path == "/api/clipboard":
+            try:
+                payload = self._read_json()
+                text = str(payload.get("text", ""))
+                ok = set_windows_clipboard(text)
+                self._send_json({"ok": ok}, 200 if ok else 500)
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 400)
             return
 
         if self.path == "/api/tasks":
@@ -232,19 +277,17 @@ class DockHandler(SimpleHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(e)}, 500)
             return
 
-        if self.path == "/api/agent/voice":
-            length = int(self.headers.get("Content-Length", 0))
-            if length <= 0:
-                self._send_json({"ok": False, "error": "Áudio vazio."}, 400)
-                return
-            wav_bytes = self.rfile.read(length)
-            ctype = self.headers.get("Content-Type", "audio/wav")
-            body, resp_ctype, status = proxy_voice_to_byte_pocket(wav_bytes, ctype)
-            self.send_response(status)
-            self.send_header("Content-Type", resp_ctype)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+        if self.path == "/api/agent/unload":
+            try:
+                payload = self._read_json()
+                model = payload.get("model", "")
+                if not model:
+                    self._send_json({"ok": False, "error": "Modelo nao informado"}, 400)
+                    return
+                result = unload_model(model)
+                self._send_json(result, 200 if result.get("ok") else 502)
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
             return
 
         self._send_json({"ok": False, "error": "Rota nao encontrada"}, 404)

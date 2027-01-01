@@ -1,35 +1,81 @@
-﻿**English** | [Português](README.md)
+﻿# mr-robot-dock
 
-# mr-robot-dock
+> A **local-first command deck** that repurposes spare smartphones into a desk-side control and productivity hub, powered by a single-terminal Python server.
 
-Modular **local-first** command deck to repurpose an old smartphone as a desk productivity hub, running in a **single terminal** with Python + PWA (fullscreen mode).
+Versão em Português: [README.md](README.md)
 
-## Features
+---
 
-- **PULSE:** Real-time telemetry (CPU, RAM, network ↓/↑, disks with progress bars, uptime, top processes, and local service status).
-- **MACRO:** 12-button Windows shortcut grid (VS Code, Terminal, IntelliJ, Chrome, Gemini, Ollama Serve, Projects folder, GitHub, LinkedIn, Gmail, Assistant, and Lock PC).
-- **TASKS:** Daily task manager with local JSON persistence and built-in Pomodoro timer.
-- **AGENT:** Chat terminal connected directly to local **Ollama** (`http://127.0.0.1:11434`), with model selector and automatic context from your PC and pending tasks.
+## Key Features
 
-## Project Structure
+**mr-robot-dock** delivers a clean, mobile-first PWA interface across **5 tabs**:
 
-- `server.py` — Central HTTP router (`0.0.0.0:8090`)
-- `modules/telemetry.py` — Metrics collection via `psutil`
-- `modules/tasks.py` — Local task persistence (`data/tasks.json`)
-- `modules/agent.py` — Native integration with the Ollama API
-- `web/manifest.json` — PWA manifest
-- `web/index.html` — Mobile-first OLED interface with Fullscreen API
+- **`PULSE` — System Telemetry**
+  - Real-time monitoring of **CPU**, **RAM**, **Network** (down/up), **Disks** (with usage bars), **Uptime**, and **Top RAM Processes**.
+  - High-usage alerts and local **Health Checks** (`personal-assistant :8080`, `byte-pocket-server :8000`, and `ollama :11434`).
+- **`MACRO` — 12 Windows Shortcuts**
+  - One-tap launching for apps, folders, and URLs straight from your phone (`VS Code`, `Terminal`, `Assistant`, `IntelliJ`, `Chrome`, `Gemini Desktop`, `Ollama`, `Projects`, `GitHub`, `LinkedIn`, `Gmail`, and `Lock PC`).
+- **`MIDIA` — Remote Control & Clipboard (Pip-Boy style)**
+  - Native Windows media and volume controls (`Play/Pause`, `Previous`, `Next`, `Vol -`, `Vol +`, `Mute`).
+  - **PC ↔ Phone Clipboard bridge**: push links/text from your phone straight into the PC clipboard or pull from the PC back to your phone over your local network.
+- **`TASKS` — Tasks & Focus**
+  - Built-in **Pomodoro** timer (25 min) and task tracking persisted locally in JSON (`data/tasks.json`).
+- **`AGENT` — Local Ollama**
+  - Direct text chat with local **Ollama (`:11434`)** models enriched with live PC telemetry and pending tasks context.
+  - **`ollama ps`** monitor showing models currently loaded in memory (RAM/VRAM) with an **`UNLOAD`** button (`keep_alive: 0`).
 
-## How to Run
+---
 
-    python -m venv venv
-    .\venv\Scripts\Activate.ps1
-    pip install psutil
-    python server.py
+## Architecture
 
-Open the address shown in the terminal (e.g., `http://192.168.x.x:8090`) on your smartphone browser and add it to the home screen.
+Modular **Python 3** backend using only the standard library plus `psutil` (zero heavy server frameworks):
 
-## Notes
+```text
+mr-robot-dock/
+├── server.py               # HTTP server, REST routes, macros, media & clipboard
+├── modules/
+│   ├── telemetry.py        # System metrics collection via psutil
+│   ├── tasks.py            # Local JSON task persistence
+│   └── agent.py            # Ollama REST integration (/api/tags, /api/ps, /api/chat)
+├── web/
+│   ├── index.html          # Mobile-first PWA interface (5 tabs)
+│   └── manifest.json       # Web app manifest for full-screen mobile usage
+├── README.md
+└── README.en.md
+```
 
-- **Local network:** Designed for **private/trusted LAN** use (no authentication by default).
-- **Local paths:** Update the `open_projects` macro path in `server.py` (currently `D:\Projetos`) to match your own projects folder.
+---
+
+## Getting Started
+
+### Prerequisites
+- **Windows** (for native macros, media keys, and clipboard integration)
+- **Python 3.10+**
+- `psutil`
+- *(Optional)* **Ollama** running at `http://127.0.0.1:11434` for the `AGENT` tab
+
+### Run
+
+```powershell
+# 1. Create and activate a virtual environment
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+
+# 2. Install the only external dependency
+pip install psutil
+
+# 3. Start the server
+python server.py
+```
+
+The terminal will print both URLs:
+- **Local PC:** `http://127.0.0.1:8090`
+- **Smartphone (same Wi-Fi network):** `http://<YOUR_LOCAL_IP>:8090`
+
+Tip: open the URL on your smartphone and add it to your home screen for a full-screen app experience.
+
+---
+
+## License
+
+MIT
