@@ -52,7 +52,7 @@ mr-robot-dock/
 - **Windows** (para as macros, teclas de mídia e clipboard nativos)
 - **Python 3.10+**
 - `psutil` instalado
-- *(Opcional)* **Ollama** rodando em `http://127.0.0.1:11434` para a aba `AGENT`
+- *(Opcional)* **Ollama** rodando em `[http://127.0.0.1:11434](http://127.0.0.1:11434)` para a aba `AGENT`
 
 ### Passo a passo
 
@@ -69,10 +69,30 @@ python server.py
 ```
 
 O terminal exibirá os dois endereços:
-- **PC Local:** `http://127.0.0.1:8090`
+- **PC Local:** `[http://127.0.0.1:8090](http://127.0.0.1:8090)`
 - **Smartphone (mesma rede Wi-Fi):** `http://<SEU_IP_LOCAL>:8090`
 
 Dica: no celular, abra o link no navegador e adicione à tela inicial para usar em modo app (tela cheia).
+
+---
+
+## Executável Pronto (Windows)
+
+Não quer configurar o Python? Baixe a versão standalone pronta para Windows (`mr-robot-dock.exe`):
+
+1. Acesse a aba [Releases](https://github.com/romuloromano/mr-robot-dock/releases).
+2. Baixe `mr-robot-dock-v2.1-windows.zip` na última release.
+3. Extraia e dê duplo clique em `mr-robot-dock.exe`.
+4. Abra no celular o endereço exibido no terminal (`http://<SEU_IP_LOCAL>:8090`).
+
+### Gerando o `.exe` a partir do código-fonte (PyInstaller)
+
+```powershell
+pip install pyinstaller
+pyinstaller --onefile --name "mr-robot-dock" --add-data "web;web" server.py
+```
+
+O executável standalone será gerado em `dist\mr-robot-dock.exe`.
 
 ---
 

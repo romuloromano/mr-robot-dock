@@ -52,7 +52,7 @@ mr-robot-dock/
 - **Windows** (for native macros, media keys, and clipboard integration)
 - **Python 3.10+**
 - `psutil`
-- *(Optional)* **Ollama** running at `http://127.0.0.1:11434` for the `AGENT` tab
+- *(Optional)* **Ollama** running at `[http://127.0.0.1:11434](http://127.0.0.1:11434)` for the `AGENT` tab
 
 ### Run
 
@@ -69,10 +69,30 @@ python server.py
 ```
 
 The terminal will print both URLs:
-- **Local PC:** `http://127.0.0.1:8090`
+- **Local PC:** `[http://127.0.0.1:8090](http://127.0.0.1:8090)`
 - **Smartphone (same Wi-Fi network):** `http://<YOUR_LOCAL_IP>:8090`
 
 Tip: open the URL on your smartphone and add it to your home screen for a full-screen app experience.
+
+---
+
+## Pre-built Executable (Windows)
+
+Don't want to set up Python? Download the ready-to-use standalone Windows build (`mr-robot-dock.exe`):
+
+1. Go to the [Releases](https://github.com/romuloromano/mr-robot-dock/releases) tab.
+2. Download `mr-robot-dock-v2.1-windows.zip` from the latest release.
+3. Extract it and double-click `mr-robot-dock.exe`.
+4. Open the URL shown in the terminal (`http://<YOUR_LOCAL_IP>:8090`) on your smartphone.
+
+### Building the `.exe` from source (PyInstaller)
+
+```powershell
+pip install pyinstaller
+pyinstaller --onefile --name "mr-robot-dock" --add-data "web;web" server.py
+```
+
+The standalone executable will be generated in `dist\mr-robot-dock.exe`.
 
 ---
 

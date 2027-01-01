@@ -21,3 +21,9 @@ data/
 Thumbs.db
 
 mr-robot-dock.bat
+
+build/
+dist/
+release/
+*.spec
+*.zip

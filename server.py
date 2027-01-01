@@ -1,3 +1,4 @@
+import sys
 import ctypes
 import glob
 import json
@@ -12,8 +13,14 @@ from modules.telemetry import collect_telemetry
 from modules.tasks import list_tasks, add_task, toggle_task, delete_task
 from modules.agent import list_models, list_running_models, unload_model, chat_with_ollama
 
-BASE_DIR = Path(__file__).parent
-WEB_DIR = BASE_DIR / "web"
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).parent
+    RESOURCE_DIR = Path(sys._MEIPASS)
+else:
+    BASE_DIR = Path(__file__).parent
+    RESOURCE_DIR = BASE_DIR
+
+WEB_DIR = RESOURCE_DIR / "web"
 PORT = 8090
 
 
