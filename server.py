@@ -38,6 +38,27 @@ def lock_windows():
     ctypes.windll.user32.LockWorkStation()
 
 
+import glob
+import os
+
+def open_gemini_desktop():
+    base_dir = r"C:\Users\romul\AppData\Local\Google\Gemini"
+    
+    # Procura o Gemini.exe na raiz ou na pasta app-* mais recente
+    candidates = [
+        os.path.join(base_dir, "Gemini.exe"),
+        *sorted(glob.glob(os.path.join(base_dir, "app-*", "Gemini.exe")), reverse=True),
+    ]
+    
+    for exe in candidates:
+        if os.path.exists(exe):
+            subprocess.Popen([exe])
+            return
+
+    # Fallback: se não encontrar o executável, abre no navegador
+    subprocess.Popen(["start", "https://gemini.google.com"], shell=True)
+    
+    
 MACROS = {
     # Linha 1
     "open_vscode": lambda: subprocess.Popen(["code"], shell=True),
@@ -47,7 +68,7 @@ MACROS = {
 
     # Linha 2
     "open_chrome": lambda: subprocess.Popen(["cmd", "/c", "start", "", "chrome"], shell=True),
-    "open_gemini": lambda: subprocess.Popen(["start", "https://gemini.google.com"], shell=True),
+    "open_gemini": open_gemini_desktop,
     "open_ollama": start_ollama,
     "open_projects": lambda: subprocess.Popen(["explorer", r"D:\Projetos"]),
 
